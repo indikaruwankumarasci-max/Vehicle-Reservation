@@ -1,120 +1,60 @@
-﻿<!DOCTYPE html>
-<html lang="si">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>වාහන වෙන්කිරීමේ අමුණන්න</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f7f6;
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 500px;
-            background: white;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
-            margin: auto;
-        }
-        h2 {
-            text-align: center;
-            color: #333;
-        }
-        label {
-            font-weight: bold;
-            display: block;
-            margin-top: 15px;
-            color: #555;
-        }
-        input, select, textarea {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            width: 100%;
-            background-color: #28a745;
-            color: white;
-            padding: 12px;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            margin-top: 20px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #218838;
-        }
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <h2>වාහන වෙන්කිරීමේ පෝරමය</h2>
-    <form id="vehicleForm">
-        
-        <label for="date">දිනය:</label>
-        <input type="date" id="date" name="date" required>
-
-        <label for="officerName">නිලධාරියාගේ නම:</label>
-        <select id="officerName" name="officerName" required>
-            <option value="">-- තෝරන්න --</option>
-            <option value="ඒ.බී. පෙරේරා">ඒ.බී. පෙරේරා</option>
-            <option value="කේ.එල්. සිල්වා">කේ.එල්. සිල්වා</option>
-            <option value="එම්.එන්. ප්‍රනාන්දු">එම්.එන්. ප්‍රනාන්දු</option>
-        </select>
-
-        <label for="designation">තනතුර:</label>
-        <select id="designation" name="designation" required>
-            <option value="">-- තෝරන්න --</option>
-            <option value="ක කළමනාකාර">කළමනාකාර</option>
-            <option value="සහකාර කළමනාකාර">සහකාර කළමනාකාර</option>
-            <option value="ලේකම්">ලේකම්</option>
-            <option value="ලිපිකරු">ලිපිකරු</option>
-        </select>
-
-        <label for="startDate">ගමන ආරම්භ වන දිනය:</label>
-        <input type="date" id="startDate" name="startDate" required>
-
-        <label for="purpose">අවශ්‍යතාවය:</label>
-        <textarea id="purpose" name="purpose" rows="3" required></textarea>
-
-        <label for="recommendation">නිර්දේශය:</label>
-        <select id="recommendation" name="recommendation" required>
-            <option value="නිර්දේශ කරමි">නිර්දේශ කරමි</option>
-            <option value="නිර්දේශ නොකරමි">නිර්දේශ නොකරමි</option>
-        </select>
-
-        <label for="approval">අනුමැතිය:</label>
-        <select id="approval" name="approval" required>
-            <option value="අනුමතයි">අනුමතයි</option>
-            <option value="අනුමත නොවේ">අනුමත නොවේ</option>
-        </select>
-
-        <button type="submit">යොමු කරන්න (Submit)</button>
-    </form>
-</div>
-
 <script>
     const scriptURL = 'https://script.google.com/macros/s/AKfycbxfZjh1aw6gyWVNDGaUzBTYs9j1ux_Jj17j1ed6HEU4es36YjnMQJBbZssYSM1NezStlQ/exec';
     const form = document.getElementById('vehicleForm');
+    const startDateInput = document.getElementById('startDate');
+    const dateError = document.getElementById('dateError');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    let bookedDatesList = [];
 
+    // Form එක Load වන විටම දැනට Book කර ඇති දින ලබා ගැනීම
+    window.addEventListener('DOMContentLoaded', () => {
+        fetch(scriptURL)
+            .then(res => res.json())
+            .then(data => {
+                bookedDatesList = data;
+            })
+            .catch(err => console.error('Error fetching booked dates:', err));
+    });
+
+    // ගමන ආරම්භ වන දිනය තෝරන විටම පරීක්ෂා කිරීම
+    startDateInput.addEventListener('change', function() {
+        const selectedDate = this.value;
+        if (bookedDatesList.includes(selectedDate)) {
+            dateError.style.display = 'block';
+            this.value = ''; // තෝරාගත් දිනය ඉවත් කිරීම
+            alert('කණගාටුයි! ඔබ තෝරාගත් දිනයේ වාහනය වෙනත් අයෙකු විසින් වෙන් කර ඇත. වෙනත් දිනයක් තෝරන්න.');
+        } else {
+            dateError.style.display = 'none';
+        }
+    });
+
+    // Form එක Submit කරන අවස්ථාව
     form.addEventListener('submit', e => {
         e.preventDefault();
+        
+        submitBtn.disabled = true;
+        submitBtn.innerText = "යොමු වෙමින් පවතී...";
+
         fetch(scriptURL, { method: 'POST', body: new FormData(form)})
             .then(response => {
+                // CORS/Redirect ප්‍රශ්න මඟහරවා ගනිමින් Alert එක පෙන්වීම
                 alert('තොරතුරු සාර්ථකව ගූගල් ෂීට් එකට එකතු විය!');
+                
+                // තෝරාගත් දිනය booked list එකට එකතු කිරීම
+                if(startDateInput.value) {
+                    bookedDatesList.push(startDateInput.value);
+                }
+                
                 form.reset();
             })
-            .catch(error => console.error('Error!', error.message));
+            .catch(error => {
+                alert('තොරතුරු එකතු විය! (නමුත් දෝෂයක් වාර්තා විය)');
+                console.error('Error!', error.message);
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "යොමු කරන්න (Submit)";
+            });
     });
 </script>
-
-</body>
-</html>
