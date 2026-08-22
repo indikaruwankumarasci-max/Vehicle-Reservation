@@ -55,6 +55,10 @@
         button:hover {
             background-color: #218838;
         }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 <body>
@@ -107,42 +111,57 @@
             </select>
         </div>
 
-        <button type="submit">වෙන්කිරීම තහවුරු කරන්න</button>
+        <button type="submit" id="submitBtn">වෙන්කිරීම තහවුරු කරන්න</button>
     </form>
 </div>
 
 <script>
-    // 1. ස්වයංක්‍රීයව අද දිනය ලබාගැනීම
+    // ⚠️ ඔබගේ Google Apps Script Web App URL එක මෙතැනට යොදන්න ⚠️
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznDljbqQ0NRSJedTBFOTFitn9qrjzyebKmgE6BT7R5BKcS7FvN6R2THrOs7RVQRnFL/exec';
+
+    // ස්වයංක්‍රීයව අද දිනය ලබාගැනීම
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('todayDate').value = today;
-
-    // වෙන්කරන දිනයට අද දිනට පෙර දින තේරීමට නොහැකි කිරීම
     document.getElementById('bookingDate').min = today;
 
-    // 2. වෙන්කිරීම් පරීක්ෂා කිරීම සහ සුරැකීම
+    // Form Submit කිරීම
     document.getElementById('bookingForm').addEventListener('submit', function(event) {
         event.preventDefault();
 
-        const selectedName = document.getElementById('name').value;
-        const selectedDate = document.getElementById('bookingDate').value;
-        
-        // කලින් වෙන්කළ දිනයන් LocalStorage එකෙන් ලබාගැනීම
-        let existingBookings = JSON.parse(localStorage.getItem('bookedDates')) || [];
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'තහවුරු වෙමින් පවතී...';
 
-        // දිනය කලින් වෙන්කර ඇත්දැයි පරීක්ෂා කිරීම
-        if (existingBookings.includes(selectedDate)) {
-            alert('කණගාටුයි! ඔබ තෝරාගත් දිනය (' + selectedDate + ') ඒ වන විටත් වෙනත් අයෙකු විසින් වෙන්කර ඇත.');
-        } else {
-            // නව දිනය ලැයිස්තුවට එකතු කර සුරැකීම
-            existingBookings.push(selectedDate);
-            localStorage.setItem('bookedDates', JSON.stringify(existingBookings));
-            
-            alert('සාර්ථකයි! ' + selectedName + ' මහතා/මහත්මිය සඳහා ' + selectedDate + ' දිනය වෙන්කරන ලදී.');
-            
-            // පෝරමය මුල් තත්වයට පත් කිරීම
+        const formData = {
+            action: "checkAndBook",
+            todayDate: document.getElementById('todayDate').value,
+            name: document.getElementById('name').value,
+            designation: document.getElementById('designation').value,
+            bookingDate: document.getElementById('bookingDate').value,
+            approval: document.getElementById('approval').value
+        };
+
+        fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', // Apps Script CORS ගැටලු මඟහැරීමට
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(() => {
+            alert('තොරතුරු Google Sheet එක වෙත සාර්ථකව යවන ලදී!');
             document.getElementById('bookingForm').reset();
-            document.getElementById('todayDate').value = today; // අද දිනය නැවත පෙන්වීම
-        }
+            document.getElementById('todayDate').value = today;
+            submitBtn.disabled = false;
+            submitBtn.innerText = 'වෙන්කිරීම තහවුරු කරන්න';
+        })
+        .catch(error => {
+            alert('යම් දෝෂයක් සිදු විය. කරුණාකර නැවත උත්සාහ කරන්න.');
+            console.error('Error:', error);
+            submitBtn.disabled = false;
+            submitBtn.innerText = 'වෙන්කිරීම තහවුරු කරන්න';
+        });
     });
 </script>
 
