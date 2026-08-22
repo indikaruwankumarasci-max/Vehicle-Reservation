@@ -69,16 +69,26 @@
             <input type="text" id="todayDate" readonly>
         </div>
 
-        <!-- ස්වයංක්‍රීයව නම සටහන් වන තැන -->
+        <!-- නම තෝරාගැනීම -->
         <div class="form-group">
             <label for="name">නම:</label>
-            <input type="text" id="name" readonly>
+            <select id="name" required>
+                <option value="" disabled selected>නම තෝරන්න</option>
+                <option value="නිමල්">නිමල්</option>
+                <option value="කමල්">කමල්</option>
+                <option value="සුනිල්">සුනිල්</option>
+            </select>
         </div>
 
-        <!-- ස්වයංක්‍රීයව තනතුර සටහන් වන තැන -->
+        <!-- තනතුර තෝරාගැනීම -->
         <div class="form-group">
             <label for="designation">තනතුර:</label>
-            <input type="text" id="designation" readonly>
+            <select id="designation" required>
+                <option value="" disabled selected>තනතුර තෝරන්න</option>
+                <option value="සහකාර ප්‍රාදේශීය ලේකම්">සහකාර ප්‍රාදේශීය ලේකම්</option>
+                <option value="නියෝජ්‍ය අධ්‍යක්ෂ">නියෝජ්‍ය අධ්‍යක්ෂ</option>
+                <option value="ගණකාධිකාරී">ගණකාධිකාරී</option>
+            </select>
         </div>
 
         <!-- වෙන්කරන දිනය -->
@@ -109,14 +119,11 @@
     // වෙන්කරන දිනයට අද දිනට පෙර දින තේරීමට නොහැකි කිරීම
     document.getElementById('bookingDate').min = today;
 
-    // 2. ස්වයංක්‍රීයව නම සහ තනතුර ඇතුළත් කිරීම (උදාහරණ දත්ත - අවශ්‍ය පරිදි වෙනස් කරන්න)
-    document.getElementById('name').value = "කසුන් පෙරේරා";
-    document.getElementById('designation').value = "ප්‍රවාහන නිලධාරී";
-
-    // 3. වෙන්කිරීම් පරීක්ෂා කිරීම සහ සුරැකීම
+    // 2. වෙන්කිරීම් පරීක්ෂා කිරීම සහ සුරැකීම
     document.getElementById('bookingForm').addEventListener('submit', function(event) {
         event.preventDefault();
 
+        const selectedName = document.getElementById('name').value;
         const selectedDate = document.getElementById('bookingDate').value;
         
         // කලින් වෙන්කළ දිනයන් LocalStorage එකෙන් ලබාගැනීම
@@ -130,8 +137,11 @@
             existingBookings.push(selectedDate);
             localStorage.setItem('bookedDates', JSON.stringify(existingBookings));
             
-            alert('සාර්ථකයි! ' + selectedDate + ' දිනය ඔබ වෙනුවෙන් වෙන්කරන ලදී.');
-            document.getElementById('bookingDate').value = '';
+            alert('සාර්ථකයි! ' + selectedName + ' මහතා/මහත්මිය සඳහා ' + selectedDate + ' දිනය වෙන්කරන ලදී.');
+            
+            // පෝරමය මුල් තත්වයට පත් කිරීම
+            document.getElementById('bookingForm').reset();
+            document.getElementById('todayDate').value = today; // අද දිනය නැවත පෙන්වීම
         }
     });
 </script>
