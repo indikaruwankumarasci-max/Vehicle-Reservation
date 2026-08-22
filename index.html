@@ -26,7 +26,24 @@
             alert('කණගාටුයි! ඔබ තෝරාගත් දිනයේ වාහනය වෙනත් අයෙකු විසින් වෙන් කර ඇත. වෙනත් දිනයක් තෝරන්න.');
         } else {
             dateError.style.display = 'none';
-        }
+        }<input type="date" id="bookingDate" onchange="checkAvailability()">
+
+<script>
+function checkAvailability() {
+  var selectedDate = document.getElementById("bookingDate").value;
+  var webAppUrl = "ඔබගේ_NEW_APP_SCRIPT_WEB_APP_URL";
+
+  fetch(webAppUrl + "?date=" + selectedDate)
+    .then(response => response.json())
+    .then(data => {
+      if (data.booked) {
+        alert("කණගාටුයි! මෙම දිනය දැනටමත් වෙන් කර ඇත.");
+        document.getElementById("bookingDate").value = ""; // Clear input
+      }
+    })
+    .catch(error => console.error('Error:', error));
+}
+</script>
     });
 
     // Form එක Submit කරන අවස්ථාව
