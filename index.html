@@ -1,169 +1,149 @@
 <!DOCTYPE html>
 <html lang="si">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>වාහන වෙන්කිරීමේ පද්ධතිය</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f7f6;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-        }
-        .container {
-            background: #ffffff;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 450px;
-        }
-        h2 {
-            text-align: center;
-            color: #333;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            color: #555;
-        }
-        input, select, button {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            box-sizing: border-box;
-        }
-        input[readonly] {
-            background-color: #e9ecef;
-        }
-        button {
-            background-color: #28a745;
-            color: white;
-            font-weight: bold;
-            border: none;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-        button:hover {
-            background-color: #218838;
-        }
-        button:disabled {
-            background-color: #6c757d;
-            cursor: not-allowed;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Vehicle Booking System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; max-width: 600px; }
+    .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+    input, button { margin: 5px 0; padding: 8px; width: 100%; box-sizing: border-box; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    .status-Approved { color: green; font-weight: bold; }
+    .status-Pending { color: orange; font-weight: bold; }
+    .status-Rejected { color: red; font-weight: bold; }
+  </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>වාහන වෙන්කිරීමේ පෝරමය</h2>
-    <form id="bookingForm">
-        
-        <!-- ස්වයංක්‍රීයව දිනය සටහන් වන තැන -->
-        <div class="form-group">
-            <label for="todayDate">අද දිනය:</label>
-            <input type="text" id="todayDate" readonly>
-        </div>
+  <h2>වාහන වෙන්කිරීමේ පද්ධතිය</h2>
 
-        <!-- නම තෝරාගැනීම -->
-        <div class="form-group">
-            <label for="name">නම:</label>
-            <select id="name" required>
-                <option value="" disabled selected>නම තෝරන්න</option>
-                <option value="නිමල්">නිමල්</option>
-                <option value="කමල්">කමල්</option>
-                <option value="සුනිල්">සුනිල්</option>
-            </select>
-        </div>
+  <!-- Login Section -->
+  <div class="card" id="loginSection">
+    <h3>පද්ධතියට ලොග් වීම</h3>
+    <input type="email" id="emailInput" placeholder="ඔබගේ Email ලිපිනය ඇතුළත් කරන්න">
+    <button onclick="login()">Login</button>
+  </div>
 
-        <!-- තනතුර තෝරාගැනීම -->
-        <div class="form-group">
-            <label for="designation">තනතුර:</label>
-            <select id="designation" required>
-                <option value="" disabled selected>තනතුර තෝරන්න</option>
-                <option value="සහකාර ප්‍රාදේශීය ලේකම්">සහකාර ප්‍රාදේශීය ලේකම්</option>
-                <option value="නියෝජ්‍ය අධ්‍යක්ෂ">නියෝජ්‍ය අධ්‍යක්ෂ</option>
-                <option value="ගණකාධිකාරී">ගණකාධිකාරී</option>
-            </select>
-        </div>
+  <!-- App Main Area -->
+  <div id="appSection" style="display:none;">
+    <p>ලොග් වී ඇත්තේ: <b id="userDisplay"></b></p>
+    <button onclick="logout()">Logout</button>
 
-        <!-- වෙන්කරන දිනය -->
-        <div class="form-group">
-            <label for="bookingDate">වෙන්කරන දිනය:</label>
-            <input type="date" id="bookingDate" required>
-        </div>
+    <!-- Requester Form -->
+    <div class="card" id="bookingFormCard">
+      <h3>නව දිනයක් වෙන්කිරීම</h3>
+      <label>වෙන්කිරීම අවශ්‍ය දිනය:</label>
+      <input type="date" id="requestedDate">
+      <button onclick="createBooking()">ඉල්ලුම් කරන්න</button>
+    </div>
 
-        <!-- අනුමැතිය -->
-        <div class="form-group">
-            <label for="approval">අනුමැතිය:</label>
-            <select id="approval" required>
-                <option value="පෙන්ඩින්">පෙන්ඩින් (Pending)</option>
-                <option value="අනුමතයි">අනුමතයි (Approved)</option>
-                <option value="ප්‍රතික්ෂේපිතයි">ප්‍රතික්ෂේපිතයි (Rejected)</option>
-            </select>
-        </div>
+    <!-- Booking List -->
+    <div class="card">
+      <h3>ඉල්ලීම් ලැයිස්තුව</h3>
+      <table id="bookingsTable">
+        <thead>
+          <tr>
+            <th>දිනය</th>
+            <th>තත්ත්වය</th>
+            <th>සටහන</th>
+            <th id="actionHeader" style="display:none;">Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
 
-        <button type="submit" id="submitBtn">වෙන්කිරීම තහවුරු කරන්න</button>
-    </form>
-</div>
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxm0e8ubozVITtfDlN8HSufan3BLZrS1Ien5NRilyZm4vTRIWuZKQbAL2gb7wN72rum/exec https://script.google.com/macros/s/AKfycbxm0e8ubozVITtfDlN8HSufan3BLZrS1Ien5NRilyZm4vTRIWuZKQbAL2gb7wN72rum/exec"; // Apps Script Web App URL එක මෙතැනට යොදන්න
+    const APPROVER_EMAIL = "approver@gmail.com";
+    let currentUser = "";
 
-<script>
-    // ⚠️ ඔබගේ Google Apps Script Web App URL එක මෙතැනට යොදන්න ⚠️
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyFw9brLKlx4SbdUnZhiyvvhrRCmn_abFW7jRzM80G0QGvq5ZPbTG29F7sGOiBQ70c/exec';
+    function login() {
+      const email = document.getElementById("emailInput").value;
+      if (!email) return alert("කරුණාකර Email එක ඇතුළත් කරන්න!");
+      
+      currentUser = email;
+      document.getElementById("userDisplay").innerText = currentUser;
+      document.getElementById("loginSection").style.display = "none";
+      document.getElementById("appSection").style.display = "block";
 
-    // ස්වයංක්‍රීයව අද දිනය ලබාගැනීම
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('todayDate').value = today;
-    document.getElementById('bookingDate').min = today;
+      if (currentUser === APPROVER_EMAIL) {
+        document.getElementById("bookingFormCard").style.display = "none";
+        document.getElementById("actionHeader").style.display = "table-cell";
+      }
 
-    // Form Submit කිරීම
-    document.getElementById('bookingForm').addEventListener('submit', function(event) {
-        event.preventDefault();
+      loadBookings();
+    }
 
-        const submitBtn = document.getElementById('submitBtn');
-        submitBtn.disabled = true;
-        submitBtn.innerText = 'තහවුරු වෙමින් පවතී...';
+    function logout() {
+      location.reload();
+    }
 
-        const formData = {
-            action: "checkAndBook",
-            todayDate: document.getElementById('todayDate').value,
-            name: document.getElementById('name').value,
-            designation: document.getElementById('designation').value,
-            bookingDate: document.getElementById('bookingDate').value,
-            approval: document.getElementById('approval').value
-        };
+    function createBooking() {
+      const date = document.getElementById("requestedDate").value;
+      if (!date) return alert("දිනයක් තෝරන්න!");
 
-        fetch(SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors', // Apps Script CORS ගැටලු මඟහැරීමට
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "CREATE_BOOKING",
+          userEmail: currentUser,
+          requestedDate: date
         })
-        .then(() => {
-            alert('තොරතුරු Google Sheet එක වෙත සාර්ථකව යවන ලදී!');
-            document.getElementById('bookingForm').reset();
-            document.getElementById('todayDate').value = today;
-            submitBtn.disabled = false;
-            submitBtn.innerText = 'වෙන්කිරීම තහවුරු කරන්න';
-        })
-        .catch(error => {
-            alert('යම් දෝෂයක් සිදු විය. කරුණාකර නැවත උත්සාහ කරන්න.');
-            console.error('Error:', error);
-            submitBtn.disabled = false;
-            submitBtn.innerText = 'වෙන්කිරීම තහවුරු කරන්න';
+      })
+      .then(res => res.json())
+      .then(data => {
+        alert(data.message);
+        if (data.status === "SUCCESS") loadBookings();
+      });
+    }
+
+    function loadBookings() {
+      fetch(`${SCRIPT_URL}?email=${encodeURIComponent(currentUser)}`)
+      .then(res => res.json())
+      .then(data => {
+        const tbody = document.querySelector("#bookingsTable tbody");
+        tbody.innerHTML = "";
+
+        data.forEach(item => {
+          let row = `<tr>
+            <td>${item.requestedDate}</td>
+            <td class="status-${item.status}">${item.status}</td>
+            <td>${item.approverNote || '-'}</td>`;
+
+          if (currentUser === APPROVER_EMAIL) {
+            row += `<td>
+              <button onclick="updateStatus('${item.requestId}', 'Approved')">Approve</button>
+              <button onclick="updateStatus('${item.requestId}', 'Rejected')">Reject</button>
+            </td>`;
+          }
+
+          row += `</tr>`;
+          tbody.innerHTML += row;
         });
-    });
-</script>
+      });
+    }
 
+    function updateStatus(requestId, status) {
+      const note = prompt("සටහනක් ඇතුළත් කරන්න (විකල්ප):");
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "UPDATE_STATUS",
+          userEmail: currentUser,
+          requestId: requestId,
+          status: status,
+          note: note
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        alert(data.message);
+        loadBookings();
+      });
+    }
+  </script>
 </body>
 </html>
