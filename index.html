@@ -3,20 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>වාහන වෙන් කිරීමේ පද්ධතිය</title>
+    <title>වාහන වෙන්කිරීමේ පද්ධතිය</title>
     <style>
         body {
             font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f4f4f9;
-        }
-        .form-container {
-            max-width: 500px;
-            margin: auto;
-            background: white;
+            background-color: #f4f7f6;
+            margin: 0;
             padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
         }
         .form-group {
             margin-bottom: 15px;
@@ -25,118 +32,107 @@
             display: block;
             margin-bottom: 5px;
             font-weight: bold;
+            color: #555;
         }
-        input[type="text"], input[type="date"] {
+        input, select, button {
             width: 100%;
-            padding: 8px;
-            box-sizing: border-box;
+            padding: 10px;
             border: 1px solid #ccc;
-            border-radius: 4px;
+            border-radius: 5px;
+            box-sizing: border-box;
         }
-        .error-message {
-            color: red;
-            font-size: 14px;
-            display: none;
-            margin-top: 5px;
+        input[readonly] {
+            background-color: #e9ecef;
         }
         button {
             background-color: #28a745;
             color: white;
-            padding: 10px 15px;
+            font-weight: bold;
             border: none;
-            border-radius: 4px;
             cursor: pointer;
-            width: 100%;
-            font-size: 16px;
+            margin-top: 10px;
         }
-        button:disabled {
-            background-color: #cccccc;
+        button:hover {
+            background-color: #218838;
         }
     </style>
 </head>
 <body>
 
-<div class="form-container">
-    <h2>වාහන වෙන් කිරීමේ ෆෝරමය</h2>
-    
-    <form id="vehicleForm">
+<div class="container">
+    <h2>වාහන වෙන්කිරීමේ පෝරමය</h2>
+    <form id="bookingForm">
+        
+        <!-- ස්වයංක්‍රීයව දිනය සටහන් වන තැන -->
         <div class="form-group">
-            <label for="name">ඔබගේ නම:</label>
-            <input type="text" id="name" name="Name" required>
+            <label for="todayDate">අද දිනය:</label>
+            <input type="text" id="todayDate" readonly>
         </div>
 
+        <!-- ස්වයංක්‍රීයව නම සටහන් වන තැන -->
         <div class="form-group">
-            <label for="startDate">ගමන ආරම්භ වන දිනය:</label>
-            <input type="date" id="startDate" name="StartDate" required>
-            <div id="dateError" class="error-message">මෙම දිනය දැනටමත් වෙන් කර ඇත!</div>
+            <label for="name">නම:</label>
+            <input type="text" id="name" readonly>
         </div>
 
-        <button type="submit" id="submitBtn">යොමු කරන්න (Submit)</button>
+        <!-- ස්වයංක්‍රීයව තනතුර සටහන් වන තැන -->
+        <div class="form-group">
+            <label for="designation">තනතුර:</label>
+            <input type="text" id="designation" readonly>
+        </div>
+
+        <!-- වෙන්කරන දිනය -->
+        <div class="form-group">
+            <label for="bookingDate">වෙන්කරන දිනය:</label>
+            <input type="date" id="bookingDate" required>
+        </div>
+
+        <!-- අනුමැතිය -->
+        <div class="form-group">
+            <label for="approval">අනුමැතිය:</label>
+            <select id="approval" required>
+                <option value="පෙන්ඩින්">පෙන්ඩින් (Pending)</option>
+                <option value="අනුමතයි">අනුමතයි (Approved)</option>
+                <option value="ප්‍රතික්ෂේපිතයි">ප්‍රතික්ෂේපිතයි (Rejected)</option>
+            </select>
+        </div>
+
+        <button type="submit">වෙන්කිරීම තහවුරු කරන්න</button>
     </form>
 </div>
 
 <script>
-    const scriptURL = 'https://script.google.com/macros/s/AKfycbxGKYmvgXcFO_GI4QXZRLoQa56TZ7carCfxQLCoVAId9ssJ3SLI3buT1emSV-xI75ecIg/exec';
-    const form = document.getElementById('vehicleForm');
-    const startDateInput = document.getElementById('startDate');
-    const dateError = document.getElementById('dateError');
-    const submitBtn = document.getElementById('submitBtn');
-    
-    let bookedDatesList = [];
+    // 1. ස්වයංක්‍රීයව අද දිනය ලබාගැනීම
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('todayDate').value = today;
 
-    // Form එක Load වන විටම දැනට Book කර ඇති දින ලබා ගැනීම
-    window.addEventListener('DOMContentLoaded', () => {
-        fetch(scriptURL)
-            .then(res => res.json())
-            .then(data => {
-                // Sheet එකෙන් එන Date Formats YYYY-MM-DD බවට පත් කිරීම
-                bookedDatesList = data.map(d => {
-                    let dt = new Date(d);
-                    return !isNaN(dt) ? dt.toISOString().split('T')[0] : d;
-                });
-            })
-            .catch(err => console.error('Error fetching booked dates:', err));
-    });
+    // වෙන්කරන දිනයට අද දිනට පෙර දින තේරීමට නොහැකි කිරීම
+    document.getElementById('bookingDate').min = today;
 
-    // දිනය තෝරන විටම පරීක්ෂා කිරීම
-    startDateInput.addEventListener('change', function() {
-        const selectedDate = this.value; // Format: YYYY-MM-DD
+    // 2. ස්වයංක්‍රීයව නම සහ තනතුර ඇතුළත් කිරීම (උදාහරණ දත්ත - අවශ්‍ය පරිදි වෙනස් කරන්න)
+    document.getElementById('name').value = "කසුන් පෙරේරා";
+    document.getElementById('designation').value = "ප්‍රවාහන නිලධාරී";
+
+    // 3. වෙන්කිරීම් පරීක්ෂා කිරීම සහ සුරැකීම
+    document.getElementById('bookingForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+
+        const selectedDate = document.getElementById('bookingDate').value;
         
-        if (bookedDatesList.includes(selectedDate)) {
-            dateError.style.display = 'block';
-            this.value = ''; // තෝරාගත් දිනය ඉවත් කිරීම
-            alert('කණගාටුයි! ඔබ තෝරාගත් දිනයේ වාහනය වෙනත් අයෙකු විසින් වෙන් කර ඇත. වෙනත් දිනයක් තෝරන්න.');
+        // කලින් වෙන්කළ දිනයන් LocalStorage එකෙන් ලබාගැනීම
+        let existingBookings = JSON.parse(localStorage.getItem('bookedDates')) || [];
+
+        // දිනය කලින් වෙන්කර ඇත්දැයි පරීක්ෂා කිරීම
+        if (existingBookings.includes(selectedDate)) {
+            alert('කණගාටුයි! ඔබ තෝරාගත් දිනය (' + selectedDate + ') ඒ වන විටත් වෙනත් අයෙකු විසින් වෙන්කර ඇත.');
         } else {
-            dateError.style.display = 'none';
+            // නව දිනය ලැයිස්තුවට එකතු කර සුරැකීම
+            existingBookings.push(selectedDate);
+            localStorage.setItem('bookedDates', JSON.stringify(existingBookings));
+            
+            alert('සාර්ථකයි! ' + selectedDate + ' දිනය ඔබ වෙනුවෙන් වෙන්කරන ලදී.');
+            document.getElementById('bookingDate').value = '';
         }
-    });
-
-    // Form එක Submit කරන අවස්ථාව
-    form.addEventListener('submit', e => {
-        e.preventDefault();
-        
-        submitBtn.disabled = true;
-        submitBtn.innerText = "යොමු වෙමින් පවතී...";
-
-        fetch(scriptURL, { method: 'POST', body: new FormData(form)})
-            .then(response => {
-                alert('තොරතුරු සාර්ථකව ගූගල් ෂීට් එකට එකතු විය!');
-                
-                // තෝරාගත් දිනය සජීවීව booked list එකට එකතු කිරීම
-                if(startDateInput.value) {
-                    bookedDatesList.push(startDateInput.value);
-                }
-                
-                form.reset();
-            })
-            .catch(error => {
-                alert('තොරතුරු එකතු විය!');
-                console.error('Error!', error.message);
-            })
-            .finally(() => {
-                submitBtn.disabled = false;
-                submitBtn.innerText = "යොමු කරන්න (Submit)";
-            });
     });
 </script>
 
