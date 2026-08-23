@@ -5,48 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vehicle Booking System</title>
   <style>
-    body { 
-      font-family: Arial, sans-serif; 
-      margin: 10px; 
-      max-width: 100%; 
-      box-sizing: border-box;
-    }
-    .card { 
-      border: 1px solid #ccc; 
-      padding: 15px; 
-      margin-bottom: 15px; 
-      border-radius: 8px; 
-      background-color: #f9f9f9;
-    }
-    input, button { 
-      margin: 8px 0; 
-      padding: 10px; 
-      width: 100%; 
-      box-sizing: border-box; 
-      font-size: 16px; 
-      border-radius: 4px;
-    }
-    button {
-      background-color: #007bff;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-    .table-container {
-      overflow-x: auto;
-    }
-    table { 
-      width: 100%; 
-      border-collapse: collapse; 
-      margin-top: 10px; 
-      min-width: 400px;
-    }
-    th, td { 
-      border: 1px solid #ddd; 
-      padding: 8px; 
-      text-align: left; 
-      font-size: 14px;
-    }
+    body { font-family: Arial, sans-serif; margin: 10px; max-width: 100%; box-sizing: border-box; }
+    .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; background-color: #f9f9f9; }
+    input, select, button { margin: 8px 0; padding: 10px; width: 100%; box-sizing: border-box; font-size: 16px; border-radius: 4px; }
+    button { background-color: #007bff; color: white; border: none; cursor: pointer; }
+    input[readonly] { background-color: #e9ecef; cursor: not-allowed; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 650px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
     .status-Approved { color: green; font-weight: bold; }
     .status-Pending { color: orange; font-weight: bold; }
     .status-Rejected { color: red; font-weight: bold; }
@@ -72,10 +38,17 @@
     <div class="card" id="bookingFormCard">
       <h3>නව දිනයක් වෙන්කිරීම</h3>
       
+      <label>ඉල්ලුම්කරුගේ නම:</label>
+      <select id="userNameSelect" onchange="autoFillDesignation()">
+        <option value="">-- නම තෝරන්න --</option>
+      </select>
+
+      <label>තනතුර:</label>
+      <input type="text" id="designationInput" placeholder="තනතුර ස්වයංක්‍රීයව පෙනෙනු ඇත" readonly>
+
       <label>වෙන්කිරීම අවශ්‍ය දිනය:</label>
       <input type="date" id="requestedDate">
       
-      <!-- යන ස්ථානය ඇතුළත් කිරීමට අලුත් Box එක -->
       <label>යන ස්ථානය / ගමනාන්තය:</label>
       <input type="text" id="destinationInput" placeholder="උදා: කොළඹ, ගාලු ආදී වශයෙන්">
 
@@ -90,7 +63,9 @@
           <thead>
             <tr>
               <th>දිනය</th>
-              <th>ස්ථානය</th> <!-- අලුතින් එකතු කළ column එක -->
+              <th>නම</th>
+              <th>තනතුර</th>
+              <th>ස්ථානය</th>
               <th>තත්ත්වය</th>
               <th>සටහන</th>
               <th id="actionHeader" style="display:none;">Action</th>
@@ -103,10 +78,34 @@
   </div>
 
   <script>
-    // ඔබගේ Web App URL එක සහ Approver Email එක මෙතැනට යොදන්න
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzhYArNMgW49RdgkmFekMPi_F63YdZOVQt9v4TWDvaMWkGdi1PPVx5zRhX2tS7CrjXI/exec";
-    const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhxm36iv8coFbYSa_9oMTqrA5lzdLSnK2noOx5obH7DNIFCwwVJdF3UfFH2-ClOq3A/exec";
+    const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com"; 
+
+    // පරිශීලකයින් 3 දෙනාගේ තොරතුරු (ඔබට අවශ්‍ය පරිදි වෙනස් කරන්න)
+    const USERS = [
+      { name: "කමල් පෙරේරා", email: "user1@gmail.com", designation: "කළමනාකරු" },
+      { name: "නිමල් සිල්වා", email: "user2@gmail.com", designation: "ලේකම්" },
+      { name: "සුනිල් ප්‍රනාන්දු", email: "user3@gmail.com", designation: "තාක්ෂණික නිලධාරී" }
+    ];
+
     let currentUser = "";
+
+    // Load user drop-down list on startup
+    window.onload = function() {
+      const nameSelect = document.getElementById("userNameSelect");
+      USERS.forEach(u => {
+        let opt = document.createElement("option");
+        opt.value = u.name;
+        opt.innerText = u.name;
+        nameSelect.appendChild(opt);
+      });
+    };
+
+    function autoFillDesignation() {
+      const selectedName = document.getElementById("userNameSelect").value;
+      const userObj = USERS.find(u => u.name === selectedName);
+      document.getElementById("designationInput").value = userObj ? userObj.designation : "";
+    }
 
     function login() {
       const email = document.getElementById("emailInput").value.trim().toLowerCase();
@@ -120,6 +119,9 @@
       if (currentUser === APPROVER_EMAIL.toLowerCase()) {
         document.getElementById("bookingFormCard").style.display = "none";
         document.getElementById("actionHeader").style.display = "table-cell";
+      } else {
+        document.getElementById("bookingFormCard").style.display = "block";
+        document.getElementById("actionHeader").style.display = "none";
       }
 
       loadBookings();
@@ -130,9 +132,12 @@
     }
 
     function createBooking() {
+      const userName = document.getElementById("userNameSelect").value;
+      const designation = document.getElementById("designationInput").value;
       const date = document.getElementById("requestedDate").value;
-      const destination = document.getElementById("destinationInput").value;
+      const destination = document.getElementById("destinationInput").value.trim();
 
+      if (!userName) return alert("කරුණාකර නම තෝරන්න!");
       if (!date) return alert("දිනයක් තෝරන්න!");
       if (!destination) return alert("කරුණාකර යන ස්ථානය ඇතුළත් කරන්න!");
 
@@ -142,14 +147,18 @@
         body: JSON.stringify({
           action: "CREATE_BOOKING",
           userEmail: currentUser,
+          userName: userName,
+          designation: designation,
           requestedDate: date,
-          destination: destination // යන ස්ථානය යැවීම
+          destination: destination
         })
       })
       .then(res => res.json())
       .then(data => {
         alert(data.message);
         if (data.status === "SUCCESS") {
+          document.getElementById("userNameSelect").value = "";
+          document.getElementById("designationInput").value = "";
           document.getElementById("requestedDate").value = "";
           document.getElementById("destinationInput").value = "";
           loadBookings();
@@ -168,6 +177,8 @@
         data.forEach(item => {
           let row = `<tr>
             <td>${item.requestedDate}</td>
+            <td>${item.userName || '-'}</td>
+            <td>${item.designation || '-'}</td>
             <td>${item.destination || '-'}</td>
             <td class="status-${item.status}">${item.status}</td>
             <td>${item.approverNote || '-'}</td>`;
