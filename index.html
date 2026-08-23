@@ -56,7 +56,8 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxm0e8ubozVITtfDlN8HSufan3BLZrS1Ien5NRilyZm4vTRIWuZKQbAL2gb7wN72rum/exec https://script.google.com/macros/s/AKfycbxm0e8ubozVITtfDlN8HSufan3BLZrS1Ien5NRilyZm4vTRIWuZKQbAL2gb7wN72rum/exec"; // Apps Script Web App URL එක මෙතැනට යොදන්න
+    // නිවැරදි කරන ලද URL එක
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDeSnmidFKyZAdchIuLRlyGiHMOmgMNwmfLveTSaGilM1EUtXuktBPj4-UkCtAZSbp/exec";
     const APPROVER_EMAIL = "approver@gmail.com";
     let currentUser = "";
 
@@ -87,6 +88,7 @@
 
       fetch(SCRIPT_URL, {
         method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "CREATE_BOOKING",
           userEmail: currentUser,
@@ -97,7 +99,8 @@
       .then(data => {
         alert(data.message);
         if (data.status === "SUCCESS") loadBookings();
-      });
+      })
+      .catch(err => console.error("Error creating booking:", err));
     }
 
     function loadBookings() {
@@ -123,13 +126,15 @@
           row += `</tr>`;
           tbody.innerHTML += row;
         });
-      });
+      })
+      .catch(err => console.error("Error loading bookings:", err));
     }
 
     function updateStatus(requestId, status) {
       const note = prompt("සටහනක් ඇතුළත් කරන්න (විකල්ප):");
       fetch(SCRIPT_URL, {
         method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "UPDATE_STATUS",
           userEmail: currentUser,
@@ -142,7 +147,8 @@
       .then(data => {
         alert(data.message);
         loadBookings();
-      });
+      })
+      .catch(err => console.error("Error updating status:", err));
     }
   </script>
 </body>
