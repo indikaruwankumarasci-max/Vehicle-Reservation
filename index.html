@@ -2,13 +2,53 @@
 <html lang="si">
 <head>
   <meta charset="UTF-8">
+  <!-- ෆෝන් එකේ ස්ක්‍රීන් එකට සාපේක්ෂව Zoom වෙනස් කිරීමට මෙය අත්‍යවශ්‍ය වේ -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vehicle Booking System</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; max-width: 600px; }
-    .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
-    input, button { margin: 5px 0; padding: 8px; width: 100%; box-sizing: border-box; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    body { 
+      font-family: Arial, sans-serif; 
+      margin: 10px; 
+      max-width: 100%; 
+      box-sizing: border-box;
+    }
+    .card { 
+      border: 1px solid #ccc; 
+      padding: 15px; 
+      margin-bottom: 15px; 
+      border-radius: 8px; 
+      background-color: #f9f9f9;
+    }
+    input, button { 
+      margin: 8px 0; 
+      padding: 10px; 
+      width: 100%; 
+      box-sizing: border-box; 
+      font-size: 16px; /* ෆෝන් එකේ කියවීමට පහසු ප්‍රමාණය */
+      border-radius: 4px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    /* වගුව මොබයිල් එකට ගැලපෙන සේ සකස් කිරීම */
+    .table-container {
+      overflow-x: auto; /* වගුව පැත්තට Scroll කිරීමට හැකි වේ */
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 10px; 
+      min-width: 300px;
+    }
+    th, td { 
+      border: 1px solid #ddd; 
+      padding: 8px; 
+      text-align: left; 
+      font-size: 14px;
+    }
     .status-Approved { color: green; font-weight: bold; }
     .status-Pending { color: orange; font-weight: bold; }
     .status-Rejected { color: red; font-weight: bold; }
@@ -28,35 +68,37 @@
   <!-- App Main Area -->
   <div id="appSection" style="display:none;">
     <p>ලොග් වී ඇත්තේ: <b id="userDisplay"></b></p>
-    <button onclick="logout()">Logout</button>
+    <button onclick="logout()" style="background-color: #dc3545;">Logout</button>
 
     <!-- Requester Form -->
     <div class="card" id="bookingFormCard">
       <h3>නව දිනයක් වෙන්කිරීම</h3>
       <label>වෙන්කිරීම අවශ්‍ය දිනය:</label>
       <input type="date" id="requestedDate">
-      <button onclick="createBooking()">ඉල්ලුම් කරන්න</button>
+      <button onclick="createBooking()" style="background-color: #28a745;">ඉල්ලුම් කරන්න</button>
     </div>
 
     <!-- Booking List -->
     <div class="card">
       <h3>ඉල්ලීම් ලැයිස්තුව</h3>
-      <table id="bookingsTable">
-        <thead>
-          <tr>
-            <th>දිනය</th>
-            <th>තත්ත්වය</th>
-            <th>සටහන</th>
-            <th id="actionHeader" style="display:none;">Action</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-container">
+        <table id="bookingsTable">
+          <thead>
+            <tr>
+              <th>දිනය</th>
+              <th>තත්ත්වය</th>
+              <th>සටහන</th>
+              <th id="actionHeader" style="display:none;">Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    // නිවැරදි කරන ලද URL එක
+    // ඔබගේ Google Apps Script Web App URL එක මෙතැනට යොදන්න
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDeSnmidFKyZAdchIuLRlyGiHMOmgMNwmfLveTSaGilM1EUtXuktBPj4-UkCtAZSbp/exec";
     const APPROVER_EMAIL = "approver@gmail.com";
     let currentUser = "";
@@ -118,8 +160,8 @@
 
           if (currentUser === APPROVER_EMAIL) {
             row += `<td>
-              <button onclick="updateStatus('${item.requestId}', 'Approved')">Approve</button>
-              <button onclick="updateStatus('${item.requestId}', 'Rejected')">Reject</button>
+              <button onclick="updateStatus('${item.requestId}', 'Approved')" style="padding: 5px; margin: 2px;">Approve</button>
+              <button onclick="updateStatus('${item.requestId}', 'Rejected')" style="padding: 5px; margin: 2px; background-color: #dc3545;">Reject</button>
             </td>`;
           }
 
