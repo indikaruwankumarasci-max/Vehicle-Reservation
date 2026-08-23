@@ -2,7 +2,6 @@
 <html lang="si">
 <head>
   <meta charset="UTF-8">
-  <!-- ෆෝන් එකේ ස්ක්‍රීන් එකට සාපේක්ෂව Zoom වෙනස් කිරීමට මෙය අත්‍යවශ්‍ය වේ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vehicle Booking System</title>
   <style>
@@ -24,7 +23,7 @@
       padding: 10px; 
       width: 100%; 
       box-sizing: border-box; 
-      font-size: 16px; /* ෆෝන් එකේ කියවීමට පහසු ප්‍රමාණය */
+      font-size: 16px; 
       border-radius: 4px;
     }
     button {
@@ -33,15 +32,14 @@
       border: none;
       cursor: pointer;
     }
-    /* වගුව මොබයිල් එකට ගැලපෙන සේ සකස් කිරීම */
     .table-container {
-      overflow-x: auto; /* වගුව පැත්තට Scroll කිරීමට හැකි වේ */
+      overflow-x: auto;
     }
     table { 
       width: 100%; 
       border-collapse: collapse; 
       margin-top: 10px; 
-      min-width: 300px;
+      min-width: 400px;
     }
     th, td { 
       border: 1px solid #ddd; 
@@ -73,8 +71,14 @@
     <!-- Requester Form -->
     <div class="card" id="bookingFormCard">
       <h3>නව දිනයක් වෙන්කිරීම</h3>
+      
       <label>වෙන්කිරීම අවශ්‍ය දිනය:</label>
       <input type="date" id="requestedDate">
+      
+      <!-- යන ස්ථානය ඇතුළත් කිරීමට අලුත් Box එක -->
+      <label>යන ස්ථානය / ගමනාන්තය:</label>
+      <input type="text" id="destinationInput" placeholder="උදා: කොළඹ, ගාලු ආදී වශයෙන්">
+
       <button onclick="createBooking()" style="background-color: #28a745;">ඉල්ලුම් කරන්න</button>
     </div>
 
@@ -86,6 +90,7 @@
           <thead>
             <tr>
               <th>දිනය</th>
+              <th>ස්ථානය</th> <!-- අලුතින් එකතු කළ column එක -->
               <th>තත්ත්වය</th>
               <th>සටහන</th>
               <th id="actionHeader" style="display:none;">Action</th>
@@ -98,13 +103,13 @@
   </div>
 
   <script>
-    // ඔබගේ Google Apps Script Web App URL එක මෙතැනට යොදන්න
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDeSnmidFKyZAdchIuLRlyGiHMOmgMNwmfLveTSaGilM1EUtXuktBPj4-UkCtAZSbp/exec";
+    // ඔබගේ Web App URL එක සහ Approver Email එක මෙතැනට යොදන්න
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxm0e8ubozVITtfDlN8HSufan3BLZrS1Ien5NRilyZm4vTRIWuZKQbAL2gb7wN72rum/exec";
     const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com";
     let currentUser = "";
 
     function login() {
-      const email = document.getElementById("emailInput").value;
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
       if (!email) return alert("කරුණාකර Email එක ඇතුළත් කරන්න!");
       
       currentUser = email;
@@ -112,7 +117,7 @@
       document.getElementById("loginSection").style.display = "none";
       document.getElementById("appSection").style.display = "block";
 
-      if (currentUser === APPROVER_EMAIL) {
+      if (currentUser === APPROVER_EMAIL.toLowerCase()) {
         document.getElementById("bookingFormCard").style.display = "none";
         document.getElementById("actionHeader").style.display = "table-cell";
       }
@@ -126,7 +131,10 @@
 
     function createBooking() {
       const date = document.getElementById("requestedDate").value;
+      const destination = document.getElementById("destinationInput").value;
+
       if (!date) return alert("දිනයක් තෝරන්න!");
+      if (!destination) return alert("කරුණාකර යන ස්ථානය ඇතුළත් කරන්න!");
 
       fetch(SCRIPT_URL, {
         method: "POST",
@@ -134,13 +142,18 @@
         body: JSON.stringify({
           action: "CREATE_BOOKING",
           userEmail: currentUser,
-          requestedDate: date
+          requestedDate: date,
+          destination: destination // යන ස්ථානය යැවීම
         })
       })
       .then(res => res.json())
       .then(data => {
         alert(data.message);
-        if (data.status === "SUCCESS") loadBookings();
+        if (data.status === "SUCCESS") {
+          document.getElementById("requestedDate").value = "";
+          document.getElementById("destinationInput").value = "";
+          loadBookings();
+        }
       })
       .catch(err => console.error("Error creating booking:", err));
     }
@@ -155,10 +168,11 @@
         data.forEach(item => {
           let row = `<tr>
             <td>${item.requestedDate}</td>
+            <td>${item.destination || '-'}</td>
             <td class="status-${item.status}">${item.status}</td>
             <td>${item.approverNote || '-'}</td>`;
 
-          if (currentUser === APPROVER_EMAIL) {
+          if (currentUser === APPROVER_EMAIL.toLowerCase()) {
             row += `<td>
               <button onclick="updateStatus('${item.requestId}', 'Approved')" style="padding: 5px; margin: 2px;">Approve</button>
               <button onclick="updateStatus('${item.requestId}', 'Rejected')" style="padding: 5px; margin: 2px; background-color: #dc3545;">Reject</button>
