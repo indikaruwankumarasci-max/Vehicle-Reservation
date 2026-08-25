@@ -6,6 +6,24 @@
   <title>Vehicle Booking System</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 10px; max-width: 100%; box-sizing: border-box; }
+    
+    /* Header සහ Logo එක සඳහා නව CSS Styling */
+    .header-container {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #007bff;
+      padding-bottom: 10px;
+    }
+    .header-logo {
+      width: 80px; /* Logo එකේ ප්‍රමාණය අවශ්‍ය පරිදි වෙනස් කරන්න */
+      height: auto;
+    }
+    .header-text h2 {
+      margin: 2px 0;
+    }
+
     .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; background-color: #f9f9f9; }
     input, select, button { margin: 8px 0; padding: 10px; width: 100%; box-sizing: border-box; font-size: 16px; border-radius: 4px; }
     button { background-color: #007bff; color: white; border: none; cursor: pointer; }
@@ -20,8 +38,15 @@
 </head>
 <body>
 
-  <h2> ප්‍රාදේශීය ලේකම් කාර්යාලය - පන්නල</h2>
-  <h2>වාහන වෙන්කිරීමේ පද්ධතිය</h2>
+  <!-- Header Section with Logo -->
+  <div class="header-container">
+    <!-- ඔබේ logo image එකේ පාර (path) පහත src එකට ඇතුළත් කරන්න -->
+    <img src="logo.png" alt="රාජ්‍ය ලාංඡනය" class="header-logo">
+    <div class="header-text">
+      <h2>ප්‍රාදේශීය ලේකම් කාර්යාලය - පන්නල</h2>
+      <h2>වාහන වෙන්කිරීමේ පද්ධතිය</h2>
+    </div>
+  </div>
 
   <!-- Login Section -->
   <div class="card" id="loginSection">
