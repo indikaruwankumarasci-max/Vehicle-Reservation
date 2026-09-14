@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vehicle Booking System</title>
   
-  <!-- Flatpickr Datepicker CSS for Styling Highlights -->
+  <!-- Flatpickr Datepicker CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
   <style>
     body { font-family: Arial, sans-serif; margin: 10px; max-width: 100%; box-sizing: border-box; }
     
-    /* Header සහ Logo එක සඳහා CSS Styling */
     .header-container {
       display: flex;
       align-items: center;
@@ -20,13 +19,8 @@
       border-bottom: 2px solid #007bff;
       padding-bottom: 10px;
     }
-    .header-logo {
-      width: 80px;
-      height: auto;
-    }
-    .header-text h2 {
-      margin: 2px 0;
-    }
+    .header-logo { width: 80px; height: auto; }
+    .header-text h2 { margin: 2px 0; }
 
     .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; background-color: #f9f9f9; }
     input, select, button { margin: 8px 0; padding: 10px; width: 100%; box-sizing: border-box; font-size: 16px; border-radius: 4px; }
@@ -39,18 +33,18 @@
     .status-Pending { color: orange; font-weight: bold; }
     .status-Rejected { color: red; font-weight: bold; }
 
-    /* වෙන්කර ඇති දින නිල් පාටින් හයිලයිට් කිරීම සඳහා Styling */
+    /* තද නිල් පාටින් හයිලයිට් කිරීම සඳහා CSS */
     .flatpickr-day.booked-date {
-      background-color: #007bff !important;
+      background-color: #0056b3 !important;
       color: white !important;
+      border-color: #0056b3 !important;
       border-radius: 50% !important;
-      font-weight: bold;
+      font-weight: bold !important;
     }
     .flatpickr-day.booked-date:hover {
-      background-color: #0056b3 !important;
+      background-color: #003d80 !important;
     }
 
-    /* උපදෙස් සටහන */
     .legend {
       display: flex;
       align-items: center;
@@ -62,7 +56,7 @@
     .legend-box {
       width: 16px;
       height: 16px;
-      background-color: #007bff;
+      background-color: #0056b3;
       border-radius: 50%;
       display: inline-block;
     }
@@ -70,12 +64,9 @@
 </head>
 <body>
 
-  <!-- Header Section with Logo -->
+  <!-- Header Section -->
   <div class="header-container">
-    <img src="SriLanka.png" 
-         alt="රාජ්‍ය ලාංඡනය" 
-         class="header-logo" 
-         width="100">
+    <img src="SriLanka.png" alt="රාජ්‍ය ලාංඡනය" class="header-logo" width="100">
     <div class="header-text">
       <h2>ප්‍රාදේශීය ලේකම් කාර්යාලය - පන්නල</h2>
       <h2> වාහනය වෙන්කිරීමේ පද්ධතිය - 252 – 9869 කැබ් රථය</h2>
@@ -150,7 +141,6 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzBLSQQjP36sf5cdBBmDYasndS21mZbbK-XN843iEo-CvhmV4TLRmmd2DJ2OHW_N-s/exec";
     const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com"; 
 
-    // පරිශීලකයින් 3 දෙනාගේ තොරතුරු
     const USERS = [
       { name: "මදුරංග", email: "madurangadilan307@gmail.com", designation: "කළමනාකරු" },
       { name: "කුමාරසිංහ", email: "maduwanthikumarasingha6@gmail.com", designation: "ලේකම්" },
@@ -161,7 +151,6 @@
     let bookedDatesList = [];
     let fpInstance = null;
 
-    // Load user drop-down list on startup
     window.onload = function() {
       const nameSelect = document.getElementById("userNameSelect");
       USERS.forEach(u => {
@@ -171,7 +160,6 @@
         nameSelect.appendChild(opt);
       });
 
-      // Initialize Flatpickr Datepicker
       initDatePicker();
     };
 
@@ -179,14 +167,27 @@
       fpInstance = flatpickr("#requestedDate", {
         dateFormat: "Y-m-d",
         onDayCreate: function(dObj, dStr, fp, dayElem) {
-          // Format date as YYYY-MM-DD
-          let dateStr = flatpickr.formatDate(dayElem.dateObj, "Y-m-d");
+          let dateStr = formatDateToYYYYMMDD(dayElem.dateObj);
           if (bookedDatesList.includes(dateStr)) {
             dayElem.classList.add("booked-date");
             dayElem.title = "මෙම දිනය වෙන්කර ඇත";
           }
         }
       });
+    }
+
+    // දිනය YYYY-MM-DD බවට හරවන ශ්‍රිතය (Format Standardize)
+    function formatDateToYYYYMMDD(dateObj) {
+      let d = new Date(dateObj);
+      if (isNaN(d.getTime())) return "";
+      let month = '' + (d.getMonth() + 1);
+      let day = '' + d.getDate();
+      let year = d.getFullYear();
+
+      if (month.length < 2) month = '0' + month;
+      if (day.length < 2) day = '0' + day;
+
+      return [year, month, day].join('-');
     }
 
     function autoFillDesignation() {
@@ -262,15 +263,14 @@
         const tbody = document.querySelector("#bookingsTable tbody");
         tbody.innerHTML = "";
 
-        bookedDatesList = []; // Reset booked dates array
+        bookedDatesList = []; 
 
         data.forEach(item => {
-          // වෙන්කර ඇති/අනුමත කර ඇති දිනයන් ලැයිස්තුවට එකතු කිරීම
+          // Approved හෝ Pending තත්ත්වයේ ඇති දින පද්ධතියේ හයිලයිට් කිරීම සඳහා එකතු කරගැනීම
           if (item.status === "Approved" || item.status === "Pending") {
             if (item.requestedDate) {
-              // Ensure YYYY-MM-DD format
-              let formattedDate = item.requestedDate.split('T')[0]; 
-              bookedDatesList.push(formattedDate);
+              let formatted = formatDateToYYYYMMDD(item.requestedDate);
+              if (formatted) bookedDatesList.push(formatted);
             }
           }
 
@@ -293,7 +293,7 @@
           tbody.innerHTML += row;
         });
 
-        // Refresh Datepicker to show updated highlighted blue dates
+        // කැලැන්ඩරය යාවත්කාලීන කර නැවත Redraw කිරීම
         if (fpInstance) {
           fpInstance.redraw();
         }
