@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vehicle Booking System</title>
+  
+  <!-- Flatpickr Datepicker CSS for Styling Highlights -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
   <style>
     body { font-family: Arial, sans-serif; margin: 10px; max-width: 100%; box-sizing: border-box; }
     
@@ -34,6 +38,34 @@
     .status-Approved { color: green; font-weight: bold; }
     .status-Pending { color: orange; font-weight: bold; }
     .status-Rejected { color: red; font-weight: bold; }
+
+    /* වෙන්කර ඇති දින නිල් පාටින් හයිලයිට් කිරීම සඳහා Styling */
+    .flatpickr-day.booked-date {
+      background-color: #007bff !important;
+      color: white !important;
+      border-radius: 50% !important;
+      font-weight: bold;
+    }
+    .flatpickr-day.booked-date:hover {
+      background-color: #0056b3 !important;
+    }
+
+    /* උපදෙස් සටහන */
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 14px;
+      color: #333;
+    }
+    .legend-box {
+      width: 16px;
+      height: 16px;
+      background-color: #007bff;
+      border-radius: 50%;
+      display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -75,8 +107,14 @@
       <input type="text" id="designationInput" placeholder="තනතුර ස්වයංක්‍රීයව පෙනෙනු ඇත" readonly>
 
       <label>වෙන්කිරීම අවශ්‍ය දිනය:</label>
-      <input type="date" id="requestedDate">
+      <input type="text" id="requestedDate" placeholder="දිනය තෝරන්න">
       
+      <div class="legend">
+        <span class="legend-box"></span>
+        <span>තද නිල් පැහැයෙන් දක්වා ඇත්තේ දැනටමත් වෙන්කර ඇති දින වේ.</span>
+      </div>
+      <br>
+
       <label>යන ස්ථානය / ගමනාන්තය:</label>
       <input type="text" id="destinationInput" placeholder="උදා: කොළඹ, කුරුණෑගල ආදී වශයෙන් හේතුව ද සදහන් කරන්න.">
 
@@ -105,6 +143,9 @@
     </div>
   </div>
 
+  <!-- Flatpickr JS Library -->
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzBLSQQjP36sf5cdBBmDYasndS21mZbbK-XN843iEo-CvhmV4TLRmmd2DJ2OHW_N-s/exec";
     const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com"; 
@@ -117,6 +158,8 @@
     ];
 
     let currentUser = "";
+    let bookedDatesList = [];
+    let fpInstance = null;
 
     // Load user drop-down list on startup
     window.onload = function() {
@@ -127,7 +170,24 @@
         opt.innerText = u.name;
         nameSelect.appendChild(opt);
       });
+
+      // Initialize Flatpickr Datepicker
+      initDatePicker();
     };
+
+    function initDatePicker() {
+      fpInstance = flatpickr("#requestedDate", {
+        dateFormat: "Y-m-d",
+        onDayCreate: function(dObj, dStr, fp, dayElem) {
+          // Format date as YYYY-MM-DD
+          let dateStr = flatpickr.formatDate(dayElem.dateObj, "Y-m-d");
+          if (bookedDatesList.includes(dateStr)) {
+            dayElem.classList.add("booked-date");
+            dayElem.title = "මෙම දිනය වෙන්කර ඇත";
+          }
+        }
+      });
+    }
 
     function autoFillDesignation() {
       const selectedName = document.getElementById("userNameSelect").value;
@@ -187,7 +247,7 @@
         if (data.status === "SUCCESS") {
           document.getElementById("userNameSelect").value = "";
           document.getElementById("designationInput").value = "";
-          document.getElementById("requestedDate").value = "";
+          if(fpInstance) fpInstance.clear();
           document.getElementById("destinationInput").value = "";
           loadBookings();
         }
@@ -202,7 +262,18 @@
         const tbody = document.querySelector("#bookingsTable tbody");
         tbody.innerHTML = "";
 
+        bookedDatesList = []; // Reset booked dates array
+
         data.forEach(item => {
+          // වෙන්කර ඇති/අනුමත කර ඇති දිනයන් ලැයිස්තුවට එකතු කිරීම
+          if (item.status === "Approved" || item.status === "Pending") {
+            if (item.requestedDate) {
+              // Ensure YYYY-MM-DD format
+              let formattedDate = item.requestedDate.split('T')[0]; 
+              bookedDatesList.push(formattedDate);
+            }
+          }
+
           let row = `<tr>
             <td>${item.requestedDate}</td>
             <td>${item.userName || '-'}</td>
@@ -221,6 +292,11 @@
           row += `</tr>`;
           tbody.innerHTML += row;
         });
+
+        // Refresh Datepicker to show updated highlighted blue dates
+        if (fpInstance) {
+          fpInstance.redraw();
+        }
       })
       .catch(err => console.error("Error loading bookings:", err));
     }
