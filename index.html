@@ -25,6 +25,7 @@
     .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; background-color: #f9f9f9; }
     input, select, button { margin: 8px 0; padding: 10px; width: 100%; box-sizing: border-box; font-size: 16px; border-radius: 4px; }
     button { background-color: #007bff; color: white; border: none; cursor: pointer; }
+    button:disabled { background-color: #cccccc; cursor: not-allowed; }
     input[readonly] { background-color: #e9ecef; cursor: not-allowed; }
     .table-container { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 650px; }
@@ -33,7 +34,7 @@
     .status-Pending { color: orange; font-weight: bold; }
     .status-Rejected { color: red; font-weight: bold; }
 
-    /* තද නිල් පාටින් හයිලයිට් කිරීම සඳහා CSS */
+    /* තද නිල් පාටින් බුක් කළ දින Highlight කිරීමට CSS */
     .flatpickr-day.booked-date {
       background-color: #0056b3 !important;
       color: white !important;
@@ -60,6 +61,13 @@
       border-radius: 50%;
       display: inline-block;
     }
+    
+    .loading-spinner {
+      display: none;
+      color: #007bff;
+      font-weight: bold;
+      margin: 5px 0;
+    }
   </style>
 </head>
 <body>
@@ -83,7 +91,7 @@
   <!-- App Main Area -->
   <div id="appSection" style="display:none;">
     <p>ලොග් වී ඇත්තේ: <b id="userDisplay"></b></p>
-    <button onclick="logout()" style="background-color: #dc3545;">Logout</button>
+    <button onclick="logout()" style="background-color: #dc3545; width: auto; padding: 5px 15px;">Logout</button>
 
     <!-- Requester Form -->
     <div class="card" id="bookingFormCard">
@@ -98,7 +106,6 @@
       <input type="text" id="designationInput" placeholder="තනතුර ස්වයංක්‍රීයව පෙනෙනු ඇත" readonly>
 
       <label>වෙන්කිරීම අවශ්‍ය දිනය තෝරන්න:</label>
-      <!-- කැලැන්ඩරය inline පෙනීමට Container එකක් -->
       <div id="calendarContainer" style="margin: 10px 0;"></div>
       <input type="hidden" id="requestedDate">
 
@@ -111,7 +118,8 @@
       <label>යන ස්ථානය / ගමනාන්තය:</label>
       <input type="text" id="destinationInput" placeholder="උදා: කොළඹ, කුරුණෑගල ආදී වශයෙන් හේතුව ද සදහන් කරන්න.">
 
-      <button onclick="createBooking()" style="background-color: #28a745;">ඉල්ලුම් කරන්න</button>
+      <button id="submitBtn" onclick="createBooking()" style="background-color: #28a745;">ඉල්ලුම් කරන්න</button>
+      <div id="loadingText" class="loading-spinner">සකසමින් පවති... කරුණාකර රැඳී සිටින්න.</div>
     </div>
 
     <!-- Booking List -->
@@ -161,12 +169,14 @@
         opt.innerText = u.name;
         nameSelect.appendChild(opt);
       });
-
-      initDatePicker();
     };
 
     function initDatePicker() {
-      // Inline කැලැන්ඩරයක් ලෙස සාදනු ලැබේ
+      // පැරණි Calendar එකක් තිබේ නම් එය අයින් කිරීම (Performance සහ Bug Fix සඳහා)
+      if (fpInstance) {
+        fpInstance.destroy();
+      }
+
       fpInstance = flatpickr("#calendarContainer", {
         inline: true,
         dateFormat: "Y-m-d",
@@ -183,7 +193,6 @@
       });
     }
 
-    // ඕනෑම ආකාරයක දිනයක් YYYY-MM-DD බවට හරවන ශ්‍රිතය
     function formatDateToYYYYMMDD(dateVal) {
       if (!dateVal) return "";
       let d = new Date(dateVal);
@@ -236,6 +245,12 @@
       if (!date) return alert("කැලැන්ඩරයෙන් දිනයක් තෝරන්න!");
       if (!destination) return alert("කරුණාකර යන ස්ථානය ඇතුළත් කරන්න!");
 
+      // Double submit වැළැක්වීමට සහ Speed පෙනීමට
+      const submitBtn = document.getElementById("submitBtn");
+      const loadingText = document.getElementById("loadingText");
+      submitBtn.disabled = true;
+      loadingText.style.display = "block";
+
       fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -256,15 +271,20 @@
           document.getElementById("designationInput").value = "";
           document.getElementById("requestedDate").value = "";
           document.getElementById("destinationInput").value = "";
-          if(fpInstance) fpInstance.clear();
           loadBookings();
         }
       })
-      .catch(err => console.error("Error creating booking:", err));
+      .catch(err => console.error("Error creating booking:", err))
+      .finally(() => {
+        submitBtn.disabled = false;
+        loadingText.style.display = "none";
+      });
     }
 
     function loadBookings() {
-      fetch(`${SCRIPT_URL}?email=${encodeURIComponent(currentUser)}`)
+      // Email ලිපිනය පරාමිතියක් ලෙස නොයවා සියලුම දත්ත (All Bookings) ලබා ගනී.
+      // එවිට සියලුම පරිශීලකයන්ගේ බුකින් කැලැන්ඩරයේ නිල් පාටින් පෙනෙනු ඇත.
+      fetch(`${SCRIPT_URL}?action=GET_ALL`)
       .then(res => res.json())
       .then(data => {
         const tbody = document.querySelector("#bookingsTable tbody");
@@ -273,16 +293,18 @@
         bookedDatesList = []; 
 
         data.forEach(item => {
-          // Approved හෝ Pending තත්ත්වයේ ඇති දින නිල් පාටින් පෙන්වීමට එකතු කරගැනීම
+          // Approved හෝ Pending තත්ත්වයේ ඇති දින පද්ධතියේ නිල් පාටින් පෙන්වයි
           if (item.status === "Approved" || item.status === "Pending") {
             if (item.requestedDate) {
               let formatted = formatDateToYYYYMMDD(item.requestedDate);
-              if (formatted) bookedDatesList.push(formatted);
+              if (formatted && !bookedDatesList.includes(formatted)) {
+                bookedDatesList.push(formatted);
+              }
             }
           }
 
           let row = `<tr>
-            <td>${item.requestedDate}</td>
+            <td>${formatDateToYYYYMMDD(item.requestedDate) || item.requestedDate}</td>
             <td>${item.userName || '-'}</td>
             <td>${item.designation || '-'}</td>
             <td>${item.destination || '-'}</td>
@@ -300,10 +322,8 @@
           tbody.innerHTML += row;
         });
 
-        // කැලැන්ඩරය යාවත්කාලීන කර නැවත Render කිරීම
-        if (fpInstance) {
-          fpInstance.redraw();
-        }
+        // කැලැන්ඩරය අලුතෙන්ම Re-initialize කිරීමෙන් පහසුවෙන් Highlight වේ
+        initDatePicker();
       })
       .catch(err => console.error("Error loading bookings:", err));
     }
