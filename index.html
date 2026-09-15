@@ -149,7 +149,7 @@
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzBLSQQjP36sf5cdBBmDYasndS21mZbbK-XN843iEo-CvhmV4TLRmmd2DJ2OHW_N-s/exec";
-    const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com"; 
+    const APPROVER_EMAIL = "indikaruwankumarasci@gmail.com".trim().toLowerCase(); 
 
     const USERS = [
       { name: "මදුරංග", email: "madurangadilan307@gmail.com", designation: "කළමනාකරු" },
@@ -193,7 +193,6 @@
       });
     }
 
-    // Timezone ගැටලු මඟහැර දිනය YYYY-MM-DD ලෙස සකසන විශ්වාසනීය ශ්‍රිතය
     function formatDateToYYYYMMDD(dateVal) {
       if (!dateVal) return "";
       let d = new Date(dateVal);
@@ -213,17 +212,19 @@
     }
 
     function login() {
-      const email = document.getElementById("emailInput").value.trim().toLowerCase();
-      if (!email) return alert("කරුණාකර Email එක ඇතුළත් කරන්න!");
+      const emailInput = document.getElementById("emailInput").value.trim().toLowerCase();
+      if (!emailInput) return alert("කරුණාකර Email එක ඇතුළත් කරන්න!");
       
-      currentUser = email;
+      currentUser = emailInput;
       document.getElementById("userDisplay").innerText = currentUser;
       document.getElementById("loginSection").style.display = "none";
       document.getElementById("appSection").style.display = "block";
 
-      if (currentUser === APPROVER_EMAIL.toLowerCase()) {
+      const isApprover = (currentUser === APPROVER_EMAIL);
+
+      if (isApprover) {
         document.getElementById("bookingFormCard").style.display = "none";
-        document.getElementById("actionHeader").style.display = "table-cell";
+        document.getElementById("actionHeader").style.display = ""; // Table Header එක නිවැරදිව පෙන්වීමට
       } else {
         document.getElementById("bookingFormCard").style.display = "block";
         document.getElementById("actionHeader").style.display = "none";
@@ -282,15 +283,25 @@
     }
 
     function loadBookings() {
+      const tbody = document.querySelector("#bookingsTable tbody");
+      const isApprover = (currentUser === APPROVER_EMAIL);
+      const totalColumns = isApprover ? 7 : 6;
+
+      // Data ලෝඩ් වන තෙක් පණිවිඩයක් පෙන්වීම
+      tbody.innerHTML = `<tr><td colspan="${totalColumns}" style="text-align:center;">දත්ත ලබාගනිමින් පවතී... කරුණාකර රැඳී සිටින්න.</td></tr>`;
+
       fetch(`${SCRIPT_URL}?action=GET_ALL`)
       .then(res => res.json())
       .then(data => {
-        const tbody = document.querySelector("#bookingsTable tbody");
-        
-        // DOM Rendering වේගවත් කිරීමට DocumentFragment භාවිතය
-        const fragment = document.createDocumentFragment();
         tbody.innerHTML = "";
         bookedDatesList = []; 
+
+        if (!Array.isArray(data) || data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="${totalColumns}" style="text-align:center;">දැනට කිසිදු ඉල්ලීමක් ඇතුළත් කර නැත.</td></tr>`;
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
 
         data.forEach(item => {
           if (item.status === "Approved" || item.status === "Pending") {
@@ -305,19 +316,19 @@
           let tr = document.createElement("tr");
           let actionBtnHtml = "";
 
-          if (currentUser === APPROVER_EMAIL.toLowerCase()) {
+          if (isApprover) {
             actionBtnHtml = `<td>
-              <button onclick="updateStatus('${item.requestId}', 'Approved')" style="padding: 5px; margin: 2px;">Approve</button>
+              <button onclick="updateStatus('${item.requestId}', 'Approved')" style="padding: 5px; margin: 2px; background-color: #28a745;">Approve</button>
               <button onclick="updateStatus('${item.requestId}', 'Rejected')" style="padding: 5px; margin: 2px; background-color: #dc3545;">Reject</button>
             </td>`;
           }
 
           tr.innerHTML = `
-            <td>${formatDateToYYYYMMDD(item.requestedDate) || item.requestedDate}</td>
+            <td>${formatDateToYYYYMMDD(item.requestedDate) || item.requestedDate || '-'}</td>
             <td>${item.userName || '-'}</td>
             <td>${item.designation || '-'}</td>
             <td>${item.destination || '-'}</td>
-            <td class="status-${item.status}">${item.status}</td>
+            <td class="status-${item.status}">${item.status || '-'}</td>
             <td>${item.approverNote || '-'}</td>
             ${actionBtnHtml}
           `;
@@ -327,14 +338,16 @@
 
         tbody.appendChild(fragment);
 
-        // Calendar එකේ Redraw කර Highlight යාවත්කාලීන කිරීම
         if (fpInstance) {
           fpInstance.redraw();
         } else {
           initDatePicker();
         }
       })
-      .catch(err => console.error("Error loading bookings:", err));
+      .catch(err => {
+        console.error("Error loading bookings:", err);
+        tbody.innerHTML = `<tr><td colspan="${totalColumns}" style="text-align:center; color:red;">දත්ත ලබාගැනීමට අපොහොසත් විය. Google Apps Script Deployment එක පරීක්ෂා කරන්න.</td></tr>`;
+      });
     }
 
     function updateStatus(requestId, status) {
